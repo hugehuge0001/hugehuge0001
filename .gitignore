@@ -1,0 +1,16 @@
+# 转码源视频与产物不入库，避免仓库膨胀（产物通过 Artifact 与自动回填管理）
+input/*
+!input/.gitkeep
+output/*
+!output/.gitkeep
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+*.flv
+*.m4v
+*.ts
+*.wmv
+*.mp3
+*.jpg
