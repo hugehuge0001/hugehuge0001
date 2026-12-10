@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<title>视频转码工作台</title>
+<style>
+  :root{
+    --bg:#f4f5f8; --card:#ffffff; --ink:#1f2430; --sub:#6b7280;
+    --line:#e8eaef; --brand:#4f46e5; --brand-soft:#eef2ff;
+    --ok:#16a34a; --ok-soft:#e9f8ef; --warn:#d97706; --warn-soft:#fff5e6;
+    --err:#dc2626; --err-soft:#fdecec; --run:#2563eb; --run-soft:#e8f1ff;
+    --radius:16px; --shadow:0 2px 12px rgba(20,24,40,.06);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.55; font-size:15px;
+    padding:16px; padding-bottom:40px;
+  }
+  .wrap{max-width:960px;margin:0 auto}
+
+  header.top{display:flex;align-items:center;gap:14px;margin:6px 2px 20px}
+  .logo{width:44px;height:44px;border-radius:13px;background:linear-gradient(145deg,#6366f1,#4338ca);
+    display:flex;align-items:center;justify-content:center;flex:0 0 auto;box-shadow:0 4px 12px rgba(79,70,229,.28)}
+  .logo svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .top h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.2px}
+  .top p{margin:2px 0 0;font-size:12.5px;color:var(--sub)}
+  .status{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--sub);
+    background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;white-space:nowrap}
+  .dot{width:8px;height:8px;border-radius:50%;background:#c4c8d2;flex:0 0 auto}
+  .dot.on{background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+  .dot.off{background:var(--err)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:18px;margin-bottom:16px}
+  .card h2{font-size:15px;margin:0 0 4px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .card h2 .n{width:22px;height:22px;border-radius:7px;background:var(--brand-soft);color:var(--brand);
+    font-size:12px;display:flex;align-items:center;justify-content:center;font-weight:700}
+  .card .desc{font-size:12.5px;color:var(--sub);margin:0 0 16px}
+
+  label.field{display:block;font-size:12.5px;color:var(--sub);margin:0 0 6px;font-weight:600}
+  input[type=text],input[type=password],input[type=number],input[type=url]{
+    width:100%;border:1px solid var(--line);background:#fbfbfd;border-radius:11px;
+    padding:11px 13px;font-size:14px;color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s;
+    font-family:inherit}
+  input:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft);background:#fff}
+  .row{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:640px){.row.cols-2{grid-template-columns:1fr 1fr}.row.cols-3{grid-template-columns:1fr 1fr 1fr}}
+  .adv{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px}
+  details summary{cursor:pointer;font-size:12.5px;color:var(--brand);font-weight:600;list-style:none;user-select:none}
+  details summary::-webkit-details-marker{display:none}
+  details summary::before{content:"▸ ";font-size:11px}
+  details[open] summary::before{content:"▾ "}
+  details .adv-inner{margin-top:12px}
+
+  .btn{border:0;border-radius:11px;padding:11px 16px;font-size:14px;font-weight:600;cursor:pointer;
+    font-family:inherit;transition:transform .06s,filter .15s;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+  .btn:active{transform:translateY(1px)}
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+  .btn.primary{background:var(--brand);color:#fff;width:100%;box-shadow:0 3px 10px rgba(79,70,229,.22)}
+  .btn.primary:hover:not(:disabled){filter:brightness(1.06)}
+  .btn.ghost{background:var(--brand-soft);color:var(--brand)}
+  .btn.sm{padding:7px 12px;font-size:12.5px;border-radius:9px}
+  .btn.gray{background:#f0f1f5;color:#4b5563}
+  .btn-block{width:100%}
+
+  .presets{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+  @media(min-width:560px){.presets{grid-template-columns:repeat(3,1fr)}}
+  .preset{border:1.5px solid var(--line);border-radius:12px;padding:12px 10px;cursor:pointer;
+    background:#fff;text-align:center;transition:border-color .15s,background .15s;user-select:none}
+  .preset:hover{border-color:#c7c9f5}
+  .preset.sel{border-color:var(--brand);background:var(--brand-soft)}
+  .preset .k{font-size:13px;font-weight:700;color:var(--ink)}
+  .preset.sel .k{color:var(--brand)}
+  .preset .d{font-size:11px;color:var(--sub);margin-top:3px;line-height:1.35}
+  .hint{font-size:11.5px;color:var(--sub);margin-top:8px;line-height:1.5}
+  .hint b{color:var(--warn)}
+
+  .filebox{border:1.5px dashed #cfd3de;border-radius:12px;padding:18px;text-align:center;
+    background:#fbfbfd;transition:border-color .15s,background .15s}
+  .filebox.drag{border-color:var(--brand);background:var(--brand-soft)}
+  .filebox svg{width:30px;height:30px;stroke:var(--brand);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:6px}
+  .filebox .t{font-size:13px;color:var(--sub)}
+  .filebox .fn{font-size:13px;color:var(--brand);font-weight:600;margin-top:4px;word-break:break-all}
+  #fileInput{display:none}
+
+  .toolbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .toolbar h2{margin:0}
+  .toolbar .spacer{flex:1}
+  .runs{display:flex;flex-direction:column;gap:10px}
+  .run{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+  .run-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .badge{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .b-ok{background:var(--ok-soft);color:var(--ok)}
+  .b-err{background:var(--err-soft);color:var(--err)}
+  .b-run{background:var(--run-soft);color:var(--run)}
+  .b-wait{background:#f0f1f5;color:#6b7280}
+  .run-meta{font-size:12px;color:var(--sub);flex:1;min-width:120px}
+  .run-id{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;color:#9aa0ad}
+  .arts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .art{display:inline-flex;align-items:center;gap:6px;font-size:12px;border:1px solid var(--line);
+    border-radius:9px;padding:6px 10px;background:#fafbfe;color:var(--ink);cursor:pointer}
+  .art:hover{border-color:var(--brand);color:var(--brand)}
+  .art .sz{color:var(--sub);font-size:11px}
+  .empty{text-align:center;color:var(--sub);font-size:13px;padding:26px 10px}
+  .spin{width:13px;height:13px;border:2px solid #cbd0ea;border-top-color:var(--brand);border-radius:50%;
+    display:inline-block;animation:sp .7s linear infinite;vertical-align:-2px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+    background:#1f2430;color:#fff;padding:11px 18px;border-radius:12px;font-size:13.5px;
+    box-shadow:0 8px 24px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:90vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.ok{background:#15803d}.toast.err{background:#b91c1c}
+
+  .foot{text-align:center;font-size:11.5px;color:#9aa0ad;margin-top:22px;line-height:1.7}
+  .foot a{color:var(--brand);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="logo">
+      <svg viewBox="0 0 24 24"><path d="M15 10l4.5-2.6M4 6h11a3 3 0 0 1 0 6H4a3 3 0 0 1 0-6zm0 6h11a3 3 0 0 1 0 6H4a3 3 0 0 1 0-6z"/><circle cx="18" cy="7.5" r="2.5" fill="#fff" stroke="none"/></svg>
+    </div>
+    <div>
+      <h1>视频转码工作台</h1>
+      <p>手机 / 电脑通用 · GitHub Actions 免费云端转码</p>
+    </div>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">未连接</span></div>
+  </header>
+
+  <!-- 1. 令牌设置 -->
+  <section class="card">
+    <h2><span class="n">1</span>连接 GitHub</h2>
+    <p class="desc">填入你的个人访问令牌（Token），只需授权一次，之后自动保存在本机浏览器。</p>
+    <div class="row">
+      <div>
+        <label class="field" for="token">个人访问令牌 PAT</label>
+        <input type="password" id="token" placeholder="ghp_ 开头，勾选 repo 权限即可" autocomplete="off">
+      </div>
+    </div>
+    <details class="adv">
+      <summary>高级设置（仓库地址 / 工作流文件）</summary>
+      <div class="adv-inner row cols-3">
+        <div>
+          <label class="field" for="owner">所有者</label>
+          <input type="text" id="owner" value="hugehuge0001">
+        </div>
+        <div>
+          <label class="field" for="repo">仓库名</label>
+          <input type="text" id="repo" value="hugehuge0001">
+        </div>
+        <div>
+          <label class="field" for="workflow">工作流文件</label>
+          <input type="text" id="workflow" value="transcode.yml">
+        </div>
+      </div>
+    </details>
+    <div style="display:flex;gap:10px;margin-top:14px">
+      <button class="btn primary" id="saveBtn" style="flex:1">保存并连接</button>
+      <button class="btn gray" id="testBtn">测试</button>
+    </div>
+    <div class="hint">令牌仅保存在你的浏览器本地，不会上传到任何服务器。生成地址：<a href="https://github.com/settings/tokens" target="_blank" rel="noopener">github.com/settings/tokens</a> · 勾选 <b>repo</b> 权限即可（触发转码不需要 workflow 权限）。</div>
+  </section>
+
+  <!-- 2. 发起转码 -->
+  <section class="card">
+    <h2><span class="n">2</span>发起转码</h2>
+    <p class="desc">选预设、填视频直链，一键在云端转码。产物约几分钟后出现在下方任务记录中。</p>
+    <div class="presets" id="presets">
+      <div class="preset sel" data-p="web-h264"><div class="k">网页 H.264</div><div class="d">通用 · 微信/浏览器</div></div>
+      <div class="preset" data-p="web-h265"><div class="k">网页 H.265</div><div class="d">同画质更小体积</div></div>
+      <div class="preset" data-p="compress-720p"><div class="k">720P 压缩</div><div class="d">极限压缩 · 分享</div></div>
+      <div class="preset" data-p="audio-mp3"><div class="k">提取音频</div><div class="d">导出 MP3</div></div>
+      <div class="preset" data-p="thumbnail"><div class="k">截取封面</div><div class="d">第 3 秒封面图</div></div>
+    </div>
+    <div class="row cols-2">
+      <div>
+        <label class="field" for="crf">质量 CRF（18–28，越小越清晰越大）</label>
+        <input type="number" id="crf" value="23" min="18" max="28">
+      </div>
+      <div>
+        <label class="field" for="url">视频直链 URL（可选）</label>
+        <input type="url" id="url" placeholder="https://…/video.mp4">
+      </div>
+    </div>
+    <button class="btn primary" id="dispatchBtn" style="margin-top:14px">开始转码</button>
+    <div class="hint">直链留空时，转码 <b>input/</b> 目录里已有的视频（用下方上传，或用 Git 推送到 input/）。</div>
+  </section>
+
+  <!-- 3. 本地上传 -->
+  <section class="card">
+    <h2><span class="n">3</span>上传本地视频</h2>
+    <p class="desc">从手机或电脑选一个视频，上传后会自动触发转码。</p>
+    <div class="filebox" id="filebox">
+      <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L8 8m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+      <div class="t">点击选择视频文件</div>
+      <div class="fn" id="fileName"></div>
+    </div>
+    <input type="file" id="fileInput" accept="video/*,.mkv,.mov,.avi,.flv,.webm,.ts,.wmv,.m4v">
+    <button class="btn primary" id="uploadBtn" style="margin-top:12px" disabled>上传并转码</button>
+    <div class="hint">通过 GitHub 存储接口上传，建议单个文件 <b>不超过 25 MB</b>（接口限制）。更大的文件请用直链方式或 Git 推送。</div>
+  </section>
+
+  <!-- 4. 任务记录 -->
+  <section class="card">
+    <div class="toolbar">
+      <h2><span class="n">4</span>任务记录</h2>
+      <span class="spacer"></span>
+      <button class="btn ghost sm" id="refreshBtn">刷新</button>
+    </div>
+    <p class="desc">显示最近的转码任务，运行完成后可在此下载产物。页面会自动刷新运行中的任务。</p>
+    <div class="runs" id="runs"><div class="empty">连接后显示任务记录</div></div>
+  </section>
+
+  <div class="foot">
+    产物默认保留 7 天，请及时下载 · 免费额度详见 <a href="https://github.com/hugehuge0001/hugehuge0001" target="_blank" rel="noopener">仓库 README</a><br>
+    视频转码工作台 · 基于 GitHub Actions + FFmpeg
+  </div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var API = "https://api.github.com";
+  var CFG_KEY = "vt_workbench_cfg_v1";
+  var $ = function(id){ return document.getElementById(id); };
+
+  var cfg = { token:"", owner:"hugehuge0001", repo:"hugehuge0001", workflow:"transcode.yml", preset:"web-h264" };
+  var connected = false;
+  var timer = null;
+  var artifactCache = {};
+
+  // ---------- 工具 ----------
+  function toast(msg, type){
+    var t = $("toast");
+    t.textContent = msg;
+    t.className = "toast show" + (type ? " " + type : "");
+    clearTimeout(t._t);
+    t._t = setTimeout(function(){ t.className = "toast"; }, 3200);
+  }
+  function loadCfg(){
+    try{
+      var raw = localStorage.getItem(CFG_KEY);
+      if(raw){
+        var s = JSON.parse(raw);
+        for(var k in s){ if(k in cfg && k !== "preset") cfg[k] = s[k]; }
+      }
+    }catch(e){}
+    $("token").value = cfg.token;
+    $("owner").value = cfg.owner;
+    $("repo").value = cfg.repo;
+    $("workflow").value = cfg.workflow;
+  }
+  function saveCfg(){
+    cfg.token = $("token").value.trim();
+    cfg.owner = $("owner").value.trim() || "hugehuge0001";
+    cfg.repo = $("repo").value.trim() || "hugehuge0001";
+    cfg.workflow = $("workflow").value.trim() || "transcode.yml";
+    try{ localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }catch(e){}
+  }
+  function setStatus(on, text){
+    connected = on;
+    $("dot").className = "dot " + (on ? "on" : "off");
+    $("statusText").textContent = text;
+  }
+  function api(path, opts){
+    opts = opts || {};
+    var headers = {
+      "Authorization": "Bearer " + cfg.token,
+      "Accept": "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28"
+    };
+    if(opts.body) headers["Content-Type"] = "application/json";
+    return fetch(API + path, {
+      method: opts.method || "GET",
+      headers: headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    }).then(function(res){
+      if(!res.ok){
+        return res.text().then(function(txt){
+          var msg = "请求失败 (" + res.status + ")";
+          try{ var j = JSON.parse(txt); if(j.message) msg = j.message; }catch(e){}
+          if(res.status === 401) msg = "令牌无效或已过期，请重新生成";
+          if(res.status === 403) msg = "权限不足：请确认令牌勾选了 repo 权限";
+          if(res.status === 404) msg = "仓库或工作流不存在，请检查高级设置";
+          var err = new Error(msg); err.status = res.status; throw err;
+        });
+      }
+      if(res.status === 204) return null;
+      return res.json();
+    });
+  }
+  function fmtSize(n){
+    if(!n && n !== 0) return "";
+    if(n < 1024) return n + " B";
+    if(n < 1048576) return (n/1024).toFixed(0) + " KB";
+    return (n/1048576).toFixed(1) + " MB";
+  }
+  function fmtTime(s){
+    try{
+      var d = new Date(s);
+      var p = function(x){ return x < 10 ? "0"+x : ""+x; };
+      return (d.getMonth()+1)+"/"+d.getDate()+" "+p(d.getHours())+":"+p(d.getMinutes());
+    }catch(e){ return s; }
+  }
+  function esc(s){
+    return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  // ---------- 连接 ----------
+  function connect(silent){
+    if(!$("token").value.trim()){
+      if(!silent) toast("请先填入个人访问令牌","err");
+      setStatus(false,"未连接"); return;
+    }
+    saveCfg();
+    if(!silent) toast("正在验证…");
+    api("/user").then(function(u){
+      setStatus(true, "已连接 " + u.login);
+      if(!silent) toast("连接成功：" + u.login, "ok");
+      loadRuns();
+      startTimer();
+    }).catch(function(e){
+      setStatus(false,"连接失败");
+      if(!silent) toast(e.message,"err");
+    });
+  }
+
+  // ---------- 发起转码 ----------
+  $("presets").addEventListener("click", function(e){
+    var el = e.target.closest(".preset");
+    if(!el) return;
+    Array.prototype.forEach.call($("presets").children, function(c){ c.classList.remove("sel"); });
+    el.classList.add("sel");
+    cfg.preset = el.getAttribute("data-p");
+  });
+  $("dispatchBtn").addEventListener("click", function(){
+    if(!connected){ toast("请先连接 GitHub","err"); return; }
+    var crf = parseInt($("crf").value,10);
+    if(isNaN(crf) || crf < 18 || crf > 28){ toast("CRF 需在 18–28 之间","err"); return; }
+    var url = $("url").value.trim();
+    var btn = $("dispatchBtn");
+    btn.disabled = true; btn.innerHTML = '<span class="spin"></span> 提交中…';
+    api("/repos/"+cfg.owner+"/"+cfg.repo+"/actions/workflows/"+cfg.workflow+"/dispatches", {
+      method:"POST",
+      body:{ ref:"main", inputs:{ preset:cfg.preset, crf:String(crf), single_url:url } }
+    }).then(function(){
+      toast("已触发转码，稍后刷新查看产物","ok");
+      setTimeout(loadRuns, 2500);
+    }).catch(function(e){ toast(e.message,"err"); })
+    .finally(function(){ btn.disabled=false; btn.textContent="开始转码"; });
+  });
+
+  // ---------- 上传 ----------
+  var chosenFile = null;
+  function pickFile(f){
+    if(!f) return;
+    var okExt = /\.(mp4|mov|mkv|avi|webm|flv|m4v|ts|wmv)$/i.test(f.name) || /^video\//.test(f.type);
+    if(!okExt){ toast("请选择视频文件","err"); return; }
+    if(f.size > 25*1024*1024){ toast("文件超过 25MB，建议用直链方式","err"); return; }
+    chosenFile = f;
+    $("fileName").textContent = f.name + " · " + fmtSize(f.size);
+    $("uploadBtn").disabled = !connected;
+  }
+  $("filebox").addEventListener("click", function(){ $("fileInput").click(); });
+  $("fileInput").addEventListener("change", function(e){ pickFile(e.target.files[0]); });
+  ["dragenter","dragover"].forEach(function(ev){
+    $("filebox").addEventListener(ev,function(e){ e.preventDefault(); $("filebox").classList.add("drag"); });
+  });
+  ["dragleave","drop"].forEach(function(ev){
+    $("filebox").addEventListener(ev,function(e){ e.preventDefault(); $("filebox").classList.remove("drag"); });
+  });
+  $("filebox").addEventListener("drop", function(e){
+    if(e.dataTransfer && e.dataTransfer.files[0]) pickFile(e.dataTransfer.files[0]);
+  });
+
+  function readAsBase64(file){
+    return new Promise(function(resolve,reject){
+      var r = new FileReader();
+      r.onload = function(){ resolve(String(r.result).split(",")[1]); };
+      r.onerror = function(){ reject(new Error("读取文件失败")); };
+      r.readAsDataURL(file);
+    });
+  }
+  $("uploadBtn").addEventListener("click", function(){
+    if(!connected){ toast("请先连接 GitHub","err"); return; }
+    if(!chosenFile){ toast("请先选择视频文件","err"); return; }
+    var btn = $("uploadBtn");
+    btn.disabled = true; btn.innerHTML = '<span class="spin"></span> 上传中…';
+    readAsBase64(chosenFile).then(function(b64){
+      var safe = chosenFile.name.replace(/[^\w.\-\u4e00-\u9fa5]/g,"_");
+      var path = "input/" + Date.now() + "_" + safe;
+      return api("/repos/"+cfg.owner+"/"+cfg.repo+"/contents/"+encodeURI(path), {
+        method:"PUT",
+        body:{ message:"upload: "+safe, content:b64, branch:"main" }
+      });
+    }).then(function(){
+      toast("上传成功，已自动触发转码","ok");
+      setTimeout(loadRuns, 2500);
+    }).catch(function(e){ toast(e.message,"err"); })
+    .finally(function(){ btn.disabled=false; btn.textContent="上传并转码"; });
+  });
+
+  // ---------- 任务记录 ----------
+  function statusBadge(run){
+    if(run.status !== "completed"){
+      if(run.status === "in_progress") return '<span class="badge b-run">运行中</span>';
+      return '<span class="badge b-wait">排队中</span>';
+    }
+    var c = run.conclusion;
+    if(c === "success") return '<span class="badge b-ok">成功</span>';
+    if(c === "failure" || c === "timed_out") return '<span class="badge b-err">失败</span>';
+    return '<span class="badge b-wait">' + esc(c||"结束") + '</span>';
+  }
+  function loadRuns(){
+    if(!connected) return;
+    api("/repos/"+cfg.owner+"/"+cfg.repo+"/actions/runs?per_page=15").then(function(data){
+      var runs = (data && data.workflow_runs) || [];
+      var box = $("runs");
+      if(!runs.length){ box.innerHTML = '<div class="empty">暂无任务记录</div>'; return; }
+      box.innerHTML = runs.map(function(r){
+        var evt = r.event === "workflow_dispatch" ? "手动触发" : "文件推送";
+        var link = "https://github.com/"+cfg.owner+"/"+cfg.repo+"/actions/runs/"+r.id;
+        return '<div class="run">'
+          + '<div class="run-top">'
+          +   statusBadge(r)
+          +   '<span class="run-meta">' + esc(evt) + ' · ' + fmtTime(r.created_at) + '</span>'
+          +   '<span class="run-id">#' + esc(r.run_number) + '</span>'
+          + '</div>'
+          + '<div class="arts" data-run="' + r.id + '"><span class="run-id" style="color:#9aa0ad">'
+          +   (r.status==="completed" && r.conclusion==="success" ? "产物加载中…" : "")
+          + '</span></div>'
+          + '<div style="margin-top:8px"><a href="'+link+'" target="_blank" rel="noopener" style="font-size:11.5px;color:var(--brand);text-decoration:none">在 GitHub 查看 →</a></div>'
+          + '</div>';
+      }).join("");
+      runs.forEach(function(r){
+        if(r.status === "completed" && r.conclusion === "success") loadArtifacts(r.id);
+      });
+      var busy = runs.some(function(r){ return r.status !== "completed"; });
+      if(busy && !timer) startTimer();
+      if(!busy && timer){ clearInterval(timer); timer = null; }
+    }).catch(function(e){
+      $("runs").innerHTML = '<div class="empty">加载失败：' + esc(e.message) + '</div>';
+    });
+  }
+  function loadArtifacts(runId){
+    var slot = document.querySelector('.arts[data-run="'+runId+'"]');
+    if(!slot) return;
+    if(artifactCache[runId]){
+      renderArts(slot, runId, artifactCache[runId]); return;
+    }
+    api("/repos/"+cfg.owner+"/"+cfg.repo+"/actions/runs/"+runId+"/artifacts").then(function(data){
+      var arts = (data && data.artifacts) || [];
+      artifactCache[runId] = arts;
+      renderArts(slot, runId, arts);
+    }).catch(function(){ slot.innerHTML = '<span class="run-id">产物加载失败，请点下方链接查看</span>'; });
+  }
+  function renderArts(slot, runId, arts){
+    if(!arts.length){ slot.innerHTML = '<span class="run-id">无产物（运行未产生文件）</span>'; return; }
+    slot.innerHTML = arts.map(function(a){
+      return '<div class="art" data-id="'+a.id+'" data-name="'+esc(a.name)+'">↓ '+esc(a.name)
+        + ' <span class="sz">' + fmtSize(a.size_in_bytes) + '</span></div>';
+    }).join("");
+  }
+  $("runs").addEventListener("click", function(e){
+    var art = e.target.closest(".art");
+    if(art) downloadArtifact(art.getAttribute("data-id"), art.getAttribute("data-name"));
+  });
+  function downloadArtifact(id, name){
+    toast("正在准备下载…");
+    fetch(API + "/repos/"+cfg.owner+"/"+cfg.repo+"/actions/artifacts/"+id+"/zip", {
+      headers:{ "Authorization":"Bearer "+cfg.token }
+    }).then(function(res){
+      if(!res.ok) throw new Error("下载失败 ("+res.status+")");
+      return res.blob();
+    }).then(function(blob){
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = name + ".zip";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
+      toast("开始下载","ok");
+    }).catch(function(e){
+      toast("浏览器直连下载受限，请点该任务的「在 GitHub 查看」手动下载","err");
+    });
+  }
+
+  function startTimer(){
+    if(timer) clearInterval(timer);
+    timer = setInterval(loadRuns, 15000);
+  }
+
+  // ---------- 绑定 ----------
+  $("saveBtn").addEventListener("click", function(){ connect(false); });
+  $("testBtn").addEventListener("click", function(){ connect(false); });
+  $("refreshBtn").addEventListener("click", function(){ loadRuns(); toast("已刷新"); });
+  $("token").addEventListener("keydown", function(e){ if(e.key === "Enter") connect(false); });
+
+  loadCfg();
+  if(cfg.token){ connect(true); }
+})();
+</script>
+</body>
+</html>
